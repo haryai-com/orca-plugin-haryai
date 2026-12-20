@@ -35,7 +35,7 @@ English: [README.md](README.md).
    ```
 
    Orca 会列出插件需要的权限（它自己的后台进程、加密保存的 key 和设置），请你确认。
-2. 在 [HaryAI 账户页](https://haryai.com/zh/dashboard?utm_source=orca&utm_medium=plugin&utm_campaign=orca-plugin-haryai)复制一个 key。新账户验证邮箱后会送试用余额。
+2. 在 [HaryAI 账户页](https://haryai.com/zh/dashboard?utm_source=orca&utm_medium=plugin&utm_campaign=orca-plugin-haryai)复制一个 key。
 3. 打开右侧边栏的 **HaryAI** 面板，粘贴 key，点 **Save key**。插件会先向 HaryAI 核对这个 key，再保存。
 4. 在 设置 → MCP 服务器 的 From plugins 下面，登录 **haryai**。
 5. 照常在 Orca 里启动 Claude Code 或 Codex。

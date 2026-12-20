@@ -35,7 +35,7 @@ To run a worker on another model, give Orca its id (`--model <id>` on `orca agen
    ```
 
    Orca shows what the plugin needs (its own worker, its own encrypted secret and settings) and asks you to approve it.
-2. Copy a key from your [HaryAI account page](https://haryai.com/en/dashboard?utm_source=orca&utm_medium=plugin&utm_campaign=orca-plugin-haryai). New accounts get a trial balance after email verification.
+2. Copy a key from your [HaryAI account page](https://haryai.com/en/dashboard?utm_source=orca&utm_medium=plugin&utm_campaign=orca-plugin-haryai). 
 3. Open the **HaryAI** panel in the right sidebar, paste the key and press **Save key**. The plugin checks it with HaryAI before storing it.
 4. In Settings → MCP servers, sign in to **haryai** under From plugins.
 5. Start Claude Code or Codex from Orca as usual.

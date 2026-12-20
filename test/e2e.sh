@@ -45,7 +45,7 @@ o plugin dev request . state.get --json > "$OUT/state.json" 2>&1; cat "$OUT/stat
 
 echo "== MCP servers"
 o mcp list --json > "$OUT/mcp.json" 2>&1; cat "$OUT/mcp.json"
-grep -q 'haryai.com/api/mcp' "$OUT/mcp.json" && pass "MCP server listed on the host" || fail "MCP server not listed"
+jq -e '.result.servers[] | select(.name=="haryai" and .pluginKey=="local.haryai")' "$OUT/mcp.json" > /dev/null && pass "MCP server haryai listed on the host, from the plugin" || fail "MCP server not listed"
 
 echo "== workspace"
 WS=$(mktemp -d)/ws; mkdir -p "$WS"; git -C "$WS" init -q; git -C "$WS" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
@@ -68,7 +68,8 @@ probe() { # agent, process name
   for i in $(seq 1 30); do pid=$(pgrep -n -x "$name" || pgrep -n -f "bin/$name" || true); [ -n "$pid" ] && break; sleep 1; done
   if [ -z "$pid" ]; then fail "$agent: no process"; return; fi
   tr '\0' ' ' < /proc/$pid/cmdline > "$OUT/$agent-cmdline.txt"; echo >> "$OUT/$agent-cmdline.txt"
-  tr '\0' '\n' < /proc/$pid/environ | grep -E '^(ANTHROPIC|CLAUDE_CODE|HARYAI|ORCA)' | sed -E 's/^((ANTHROPIC_AUTH_TOKEN|HARYAI_API_KEY)=).*/\1<set>/' > "$OUT/$agent-env.txt"
+  tr '\0' '\n' < /proc/$pid/environ > "$OUT/$agent-environ.raw"
+  grep -E '^(ANTHROPIC|CLAUDE_CODE|HARYAI|ORCA)' "$OUT/$agent-environ.raw" | sed -E 's/^((ANTHROPIC_AUTH_TOKEN|HARYAI_API_KEY)=).*/\1<set>/' > "$OUT/$agent-env.txt"
   cat "$OUT/$agent-cmdline.txt" "$OUT/$agent-env.txt"
   sleep 40
   local term=$(grep -o '"handle"[^,}]*' "$OUT/launch-$agent.json" | head -1 | sed 's/.*"\([^"]*\)"$/\1/')
@@ -80,13 +81,23 @@ probe() { # agent, process name
 probe claude claude
 grep -q '^ANTHROPIC_BASE_URL=https://api.haryai.com$' "$OUT/claude-env.txt" && grep -q '^ANTHROPIC_AUTH_TOKEN=<set>' "$OUT/claude-env.txt" && grep -q '^CLAUDE_CODE_DISABLE_ARTIFACT=1' "$OUT/claude-env.txt" \
   && pass "Claude Code env reached the process" || fail "Claude Code env"
-grep -q 'haryai' "$OUT/claude-cmdline.txt" "$OUT"/claude-mcp*.json 2>/dev/null && pass "Claude Code command carries MCP config" || echo "note: no haryai in claude cmdline"
+CFG=$(grep -o -- '--mcp-config=[^ ]*' "$OUT/claude-cmdline.txt" | cut -d= -f2)
+[ -n "$CFG" ] && cp "$CFG" "$OUT/claude-mcp-config.json" && jq -e '.mcpServers.haryai' "$OUT/claude-mcp-config.json" && pass "Claude Code started with the haryai MCP server (--mcp-config)" || fail "Claude Code MCP config"
 grep -Eqi '402|insufficient|quota|余额' "$OUT/claude-screen.json" "$OUT/claude-terminal.json" && pass "Claude Code request reached api.haryai.com (402)" || fail "Claude Code: no 402 seen"
 
 probe codex codex
 grep -q 'model_provider=haryai' "$OUT/codex-cmdline.txt" && grep -q '^HARYAI_API_KEY=<set>' "$OUT/codex-env.txt" && pass "Codex provider and key reached the process" || fail "Codex provider"
 grep -Eqi '402|insufficient|quota' "$OUT/codex-screen.json" "$OUT/codex-terminal.json" && pass "Codex request reached api.haryai.com (402)" || fail "Codex: no 402 seen"
+URL=$(grep -o "mcp_servers.haryai.url='[^']*'" "$OUT/codex-cmdline.txt" | cut -d"'" -f2)
+[ -n "$URL" ] && pass "Codex started with the haryai MCP server (relayed by Orca)" || fail "Codex MCP"
+# Through Orca's relay to haryai.com/api/mcp without a sign-in (that needs a person in a browser).
+TOKEN=$(grep '^ORCA_MCP_TOKEN=' "$OUT/codex-environ.raw" | cut -d= -f2-)
+[ -n "$URL" ] && curl -s -m 30 -o "$OUT/mcp-relay.txt" -w '%{http_code}\n' -X POST "$URL" -H "Authorization: Bearer $TOKEN" \
+  -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"e2e","version":"0"}}}' | tee "$OUT/mcp-relay-status.txt"
+head -c 1500 "$OUT/mcp-relay.txt"; echo
 
 o plugin logs local.haryai > "$OUT/plugin-logs.txt" 2>&1; cat "$OUT/plugin-logs.txt"
+rm -f "$OUT"/*.raw
 echo; echo "== summary"; cat "$OUT/summary.txt"
 exit $FAIL

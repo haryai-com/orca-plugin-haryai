@@ -55,8 +55,10 @@ o agent installed --worktree "path:$WS" --json > "$OUT/agents.json" 2>&1; cat "$
 node -e '
 const fs=require("fs"),p=require("os").homedir()+"/.claude.json";
 const c=fs.existsSync(p)?JSON.parse(fs.readFileSync(p,"utf8")):{};
-c.hasCompletedOnboarding=true;c.projects=c.projects||{};c.projects[process.argv[1]]={hasTrustDialogAccepted:true};
-fs.writeFileSync(p,JSON.stringify(c));' "$WS"
+c.hasCompletedOnboarding=true;c.bypassPermissionsModeAccepted=true;c.projects=c.projects||{};c.projects[process.argv[1]]={hasTrustDialogAccepted:true};
+fs.writeFileSync(p,JSON.stringify(c));
+const d=require("os").homedir()+"/.claude";fs.mkdirSync(d,{recursive:true});
+fs.writeFileSync(d+"/settings.json",JSON.stringify({skipDangerousModePermissionPrompt:true}));' "$WS"
 
 probe() { # agent, process name
   local agent=$1 name=$2

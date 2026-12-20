@@ -1,0 +1,34 @@
+name: test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  orca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HARYAI_FORMAT_CHECK_KEY: ${{ secrets.HARYAI_FORMAT_CHECK_KEY }}
+      DISABLE_TELEMETRY: "1"
+      DISABLE_AUTOUPDATER: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Agent CLIs
+        run: npm i -g @anthropic-ai/claude-code @openai/codex && claude --version && codex --version
+      - name: Orca server
+        run: |
+          base=https://github.com/stablyai/orca/releases/latest/download
+          curl -fsSLO "$base/orca-server-linux-x64.tar.gz" -O "$base/orca-server-sha256sums.txt"
+          sha256sum --check --ignore-missing orca-server-sha256sums.txt
+          sudo mkdir -p /opt/orca-server
+          sudo tar -xzf orca-server-linux-x64.tar.gz -C /opt/orca-server --strip-components=1
+          echo /opt/orca-server/bin >> "$GITHUB_PATH"
+      - name: End to end
+        run: bash test/e2e.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e
+          path: out/

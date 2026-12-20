@@ -1,0 +1,84 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "id": "haryai",
+  "name": "HaryAI",
+  "version": "0.1.0",
+  "description": "Run Claude Code and Codex on HaryAI's discounted models, give every agent HaryAI's video, image and audio tools, and see your balance in the status bar.",
+  "author": {
+    "name": "HaryAI",
+    "url": "https://haryai.com"
+  },
+  "repository": "https://github.com/haryai-com/orca-plugin-haryai",
+  "homepage": "https://haryai.com",
+  "license": "MIT",
+  "icon": "assets/icon.png",
+  "engines": {
+    "orca": ">=1.4.276"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "haryai",
+        "title": "HaryAI",
+        "icon": "zap",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "commands": [
+      {
+        "id": "refresh",
+        "title": "HaryAI: Refresh balance"
+      }
+    ],
+    "hooks": [
+      {
+        "event": "agent.launch.before",
+        "onError": "pass"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "balance",
+        "text": "HaryAI",
+        "icon": "zap",
+        "tooltip": "HaryAI: open the HaryAI panel in the right sidebar to add your key",
+        "command": "refresh"
+      }
+    ],
+    "settings": [
+      {
+        "key": "claudeCode",
+        "title": "Claude Code runs on HaryAI",
+        "description": "Claude Code agents Orca starts get HaryAI's address, your key and HaryAI's model settings. Turn off to keep Claude Code on your own Claude sign-in. Agents that already set ANTHROPIC_BASE_URL in Settings > Agents are left alone.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "codex",
+        "title": "Codex runs on HaryAI",
+        "description": "Codex agents Orca starts use HaryAI as their model provider for that run (deepseek-flash unless you pass --model). Your ~/.codex/config.toml is not changed.",
+        "type": "boolean",
+        "default": true
+      }
+    ],
+    "mcpServers": [
+      {
+        "name": "haryai",
+        "url": "https://haryai.com/api/mcp"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "secrets:own"
+    },
+    {
+      "kind": "settings:own"
+    }
+  ]
+}

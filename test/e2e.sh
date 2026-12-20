@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Loads the plugin into a headless Orca (orca-ide serve), saves the no-balance key through the
+# plugin's own panel request, launches Claude Code and Codex through Orca and checks what each
+# agent process got. Run on a GitHub runner only.
+set -u
+PLUGIN=$(pwd)
+OUT=$PLUGIN/out
+mkdir -p "$OUT"
+FAIL=0
+pass() { echo "PASS $*" | tee -a "$OUT/summary.txt"; }
+fail() { echo "FAIL $*" | tee -a "$OUT/summary.txt"; FAIL=1; }
+o() { orca-ide "$@"; }
+
+o --version | tee "$OUT/version.txt"
+
+echo "== validate, unit tests, panel check"
+o plugin validate . && pass "plugin validate" || fail "plugin validate"
+o plugin test . 2>&1 | tee "$OUT/plugin-test.txt"; [ "${PIPESTATUS[0]}" = 0 ] && pass "plugin test (orca/testing)" || fail "plugin test"
+o plugin check . 2>&1 | tee "$OUT/plugin-check.txt"; [ "${PIPESTATUS[0]}" = 0 ] && pass "plugin check" || fail "plugin check"
+
+echo "== headless Orca"
+o serve --no-pairing > "$OUT/serve.log" 2>&1 &
+for i in $(seq 1 60); do o status --json > "$OUT/status.json" 2>/dev/null && break; sleep 2; done
+cat "$OUT/status.json"
+
+echo "== load the plugin"
+o plugin dev load . --json > "$OUT/load1.json" 2>&1; cat "$OUT/load1.json"
+FP=$(grep -o '"fingerprint"[^,}]*' "$OUT/load1.json" | head -1 | sed 's/.*: *"\{0,1\}\([^"]*\)"\{0,1\}/\1/')
+[ -n "$FP" ] && { o plugin dev load . --approve "$FP" --json > "$OUT/load2.json" 2>&1; cat "$OUT/load2.json"; }
+o plugin list --json > "$OUT/plugins.json" 2>&1; cat "$OUT/plugins.json"
+sleep 5
+o plugin logs local.haryai > "$OUT/plugin-logs-1.txt" 2>&1; cat "$OUT/plugin-logs-1.txt"
+
+echo "== save the key through the panel's request"
+o plugin dev request . key.save --data "{\"key\":\"$HARYAI_FORMAT_CHECK_KEY\"}" --json > "$OUT/key-save.json" 2>&1; cat "$OUT/key-save.json"
+grep -q '"ok": *true' "$OUT/key-save.json" && pass "key saved in plugin secrets" || fail "key save"
+o plugin dev request . state.get --json > "$OUT/state.json" 2>&1; cat "$OUT/state.json"
+
+echo "== MCP servers"
+o mcp list --json > "$OUT/mcp.json" 2>&1; cat "$OUT/mcp.json"
+grep -q 'haryai.com/api/mcp' "$OUT/mcp.json" && pass "MCP server listed on the host" || fail "MCP server not listed"
+
+echo "== workspace"
+WS=$(mktemp -d)/ws; mkdir -p "$WS"; git -C "$WS" init -q; git -C "$WS" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+o repo add --path "$WS" --json > "$OUT/repo.json" 2>&1; cat "$OUT/repo.json"
+o agent installed --worktree "path:$WS" --json > "$OUT/agents.json" 2>&1; cat "$OUT/agents.json"
+# Claude Code's first-run screens (theme, folder trust) would hold the TUI before any request.
+node -e '
+const fs=require("fs"),p=require("os").homedir()+"/.claude.json";
+const c=fs.existsSync(p)?JSON.parse(fs.readFileSync(p,"utf8")):{};
+c.hasCompletedOnboarding=true;c.projects=c.projects||{};c.projects[process.argv[1]]={hasTrustDialogAccepted:true};
+fs.writeFileSync(p,JSON.stringify(c));' "$WS"
+
+probe() { # agent, process name
+  local agent=$1 name=$2
+  echo "== launch $agent"
+  o agent launch --agent "$agent" --worktree "path:$WS" --prompt "Reply with the single word OK." --json > "$OUT/launch-$agent.json" 2>&1; cat "$OUT/launch-$agent.json"
+  local pid=""
+  for i in $(seq 1 30); do pid=$(pgrep -n -x "$name" || pgrep -n -f "bin/$name" || true); [ -n "$pid" ] && break; sleep 1; done
+  if [ -z "$pid" ]; then fail "$agent: no process"; return; fi
+  tr '\0' ' ' < /proc/$pid/cmdline > "$OUT/$agent-cmdline.txt"; echo >> "$OUT/$agent-cmdline.txt"
+  tr '\0' '\n' < /proc/$pid/environ | grep -E '^(ANTHROPIC|CLAUDE_CODE|HARYAI|ORCA)' | sed -E 's/^((ANTHROPIC_AUTH_TOKEN|HARYAI_API_KEY)=).*/\1<set>/' > "$OUT/$agent-env.txt"
+  cat "$OUT/$agent-cmdline.txt" "$OUT/$agent-env.txt"
+  sleep 40
+  local term=$(grep -o '"handle"[^,}]*' "$OUT/launch-$agent.json" | head -1 | sed 's/.*"\([^"]*\)"$/\1/')
+  o terminal read ${term:+--terminal "$term"} --json > "$OUT/$agent-terminal.json" 2>&1
+  o terminal read ${term:+--terminal "$term"} --screen --json > "$OUT/$agent-screen.json" 2>&1
+  tail -c 4000 "$OUT/$agent-screen.json"
+}
+
+probe claude claude
+grep -q '^ANTHROPIC_BASE_URL=https://api.haryai.com$' "$OUT/claude-env.txt" && grep -q '^ANTHROPIC_AUTH_TOKEN=<set>' "$OUT/claude-env.txt" && grep -q '^CLAUDE_CODE_DISABLE_ARTIFACT=1' "$OUT/claude-env.txt" \
+  && pass "Claude Code env reached the process" || fail "Claude Code env"
+grep -q 'haryai' "$OUT/claude-cmdline.txt" "$OUT"/claude-mcp*.json 2>/dev/null && pass "Claude Code command carries MCP config" || echo "note: no haryai in claude cmdline"
+grep -Eqi '402|insufficient|quota|余额' "$OUT/claude-screen.json" "$OUT/claude-terminal.json" && pass "Claude Code request reached api.haryai.com (402)" || fail "Claude Code: no 402 seen"
+
+probe codex codex
+grep -q 'model_provider=haryai' "$OUT/codex-cmdline.txt" && grep -q '^HARYAI_API_KEY=<set>' "$OUT/codex-env.txt" && pass "Codex provider and key reached the process" || fail "Codex provider"
+grep -Eqi '402|insufficient|quota' "$OUT/codex-screen.json" "$OUT/codex-terminal.json" && pass "Codex request reached api.haryai.com (402)" || fail "Codex: no 402 seen"
+
+o plugin logs local.haryai > "$OUT/plugin-logs.txt" 2>&1; cat "$OUT/plugin-logs.txt"
+echo; echo "== summary"; cat "$OUT/summary.txt"
+exit $FAIL

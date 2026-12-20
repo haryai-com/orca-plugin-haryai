@@ -7,6 +7,7 @@ set -u
 KEY=$HARYAI_FORMAT_CHECK_KEY; unset HARYAI_FORMAT_CHECK_KEY
 OUT=$(pwd)/out
 mkdir -p "$OUT"
+trap 'rm -f "$OUT"/*.raw' EXIT
 # Load the plugin from a copy of exactly what's committed, as an install would see it.
 PLUGIN=$(mktemp -d)/orca-plugin-haryai
 mkdir -p "$PLUGIN"; git ls-files -z | xargs -0 -I{} cp --parents {} "$PLUGIN"/
@@ -69,7 +70,7 @@ probe() { # agent, process name
   if [ -z "$pid" ]; then fail "$agent: no process"; return; fi
   tr '\0' ' ' < /proc/$pid/cmdline > "$OUT/$agent-cmdline.txt"; echo >> "$OUT/$agent-cmdline.txt"
   tr '\0' '\n' < /proc/$pid/environ > "$OUT/$agent-environ.raw"
-  grep -E '^(ANTHROPIC|CLAUDE_CODE|HARYAI|ORCA)' "$OUT/$agent-environ.raw" | sed -E 's/^((ANTHROPIC_AUTH_TOKEN|HARYAI_API_KEY)=).*/\1<set>/' > "$OUT/$agent-env.txt"
+  grep -E '^(ANTHROPIC|CLAUDE_CODE|HARYAI|ORCA)' "$OUT/$agent-environ.raw" | sed -E 's/^((ANTHROPIC_AUTH_TOKEN|HARYAI_API_KEY|ORCA_[A-Z_]*TOKEN)=).*/\1<set>/' > "$OUT/$agent-env.txt"
   cat "$OUT/$agent-cmdline.txt" "$OUT/$agent-env.txt"
   sleep 40
   local term=$(grep -o '"handle"[^,}]*' "$OUT/launch-$agent.json" | head -1 | sed 's/.*"\([^"]*\)"$/\1/')
@@ -98,6 +99,5 @@ TOKEN=$(grep '^ORCA_MCP_TOKEN=' "$OUT/codex-environ.raw" | cut -d= -f2-)
 head -c 1500 "$OUT/mcp-relay.txt"; echo
 
 o plugin logs local.haryai > "$OUT/plugin-logs.txt" 2>&1; cat "$OUT/plugin-logs.txt"
-rm -f "$OUT"/*.raw
 echo; echo "== summary"; cat "$OUT/summary.txt"
 exit $FAIL

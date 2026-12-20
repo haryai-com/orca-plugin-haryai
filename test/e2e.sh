@@ -32,7 +32,7 @@ grep -q '"reachable": *true' "$OUT/status.json" && pass "Orca running" || { fail
 
 echo "== load the plugin"
 o plugin dev load . --json > "$OUT/load1.json" 2>&1; cat "$OUT/load1.json"
-FP=$(grep -o '"fingerprint"[^,}]*' "$OUT/load1.json" | head -1 | sed 's/.*: *"\{0,1\}\([^"]*\)"\{0,1\}/\1/')
+FP=$(jq -r '.error.data.approvalFingerprint // empty' "$OUT/load1.json")
 [ -n "$FP" ] && { o plugin dev load . --approve "$FP" --json > "$OUT/load2.json" 2>&1; cat "$OUT/load2.json"; }
 o plugin list --json > "$OUT/plugins.json" 2>&1; cat "$OUT/plugins.json"
 sleep 5

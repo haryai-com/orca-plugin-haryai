@@ -17,16 +17,16 @@ jobs:
         with: { node-version: 22 }
       - name: Agent CLIs
         run: npm i -g @anthropic-ai/claude-code @openai/codex && claude --version && codex --version
-      - name: Orca server
+      - name: Orca (desktop package, which carries the plugin test kit) and a secret service
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          base=https://github.com/stablyai/orca/releases/latest/download
-          curl -fsSLO "$base/orca-server-linux-x64.tar.gz" -O "$base/orca-server-sha256sums.txt"
-          sha256sum --check --ignore-missing orca-server-sha256sums.txt
-          sudo mkdir -p /opt/orca-server
-          sudo tar -xzf orca-server-linux-x64.tar.gz -C /opt/orca-server --strip-components=1
-          echo /opt/orca-server/bin >> "$GITHUB_PATH"
+          gh release download --repo stablyai/orca --pattern 'orca-ide_*_amd64.deb'
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ./orca-ide_*_amd64.deb xvfb dbus-x11 gnome-keyring libsecret-tools > /dev/null
+          command -v orca-ide || ls -la /opt/*/
       - name: End to end
-        run: bash test/e2e.sh
+        run: |
+          dbus-run-session -- bash -c 'echo -n ci | gnome-keyring-daemon --unlock --replace --components=secrets > /dev/null; xvfb-run -a bash test/e2e.sh'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

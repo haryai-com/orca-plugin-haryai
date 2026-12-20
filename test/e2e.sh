@@ -20,8 +20,9 @@ o plugin check . 2>&1 | tee "$OUT/plugin-check.txt"; [ "${PIPESTATUS[0]}" = 0 ] 
 
 echo "== headless Orca"
 o serve --no-pairing > "$OUT/serve.log" 2>&1 &
-for i in $(seq 1 60); do o status --json > "$OUT/status.json" 2>/dev/null && break; sleep 2; done
-cat "$OUT/status.json"
+for i in $(seq 1 90); do o status --json > "$OUT/status.json" 2>/dev/null; grep -q '"reachable": *true' "$OUT/status.json" && break; sleep 2; done
+cat "$OUT/status.json"; tail -30 "$OUT/serve.log"
+grep -q '"reachable": *true' "$OUT/status.json" && pass "headless Orca running" || { fail "headless Orca did not start"; cat "$OUT/summary.txt"; exit 1; }
 
 echo "== load the plugin"
 o plugin dev load . --json > "$OUT/load1.json" 2>&1; cat "$OUT/load1.json"

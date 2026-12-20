@@ -20,9 +20,9 @@ jobs:
       - name: Orca (desktop package, which carries the plugin test kit) and a secret service
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release download --repo stablyai/orca --pattern 'orca-ide_*_amd64.deb'
+          gh release download --repo stablyai/orca --pattern 'orca-ide_*_amd64.deb' --dir /tmp/orca
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ./orca-ide_*_amd64.deb xvfb dbus-x11 gnome-keyring libsecret-tools > /dev/null
+          sudo apt-get install -y -qq /tmp/orca/orca-ide_*_amd64.deb xvfb dbus-x11 gnome-keyring libsecret-tools > /dev/null
           command -v orca-ide || ls -la /opt/*/
       - name: End to end
         run: |

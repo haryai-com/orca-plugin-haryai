@@ -5,9 +5,12 @@
 set -u
 # The key goes in only through the plugin; agents must not see it from the job's env.
 KEY=$HARYAI_FORMAT_CHECK_KEY; unset HARYAI_FORMAT_CHECK_KEY
-PLUGIN=$(pwd)
-OUT=$PLUGIN/out
+OUT=$(pwd)/out
 mkdir -p "$OUT"
+# Load the plugin from a copy of exactly what's committed, as an install would see it.
+PLUGIN=$(mktemp -d)/orca-plugin-haryai
+mkdir -p "$PLUGIN"; git ls-files -z | xargs -0 -I{} cp --parents {} "$PLUGIN"/
+cd "$PLUGIN"
 FAIL=0
 pass() { echo "PASS $*" | tee -a "$OUT/summary.txt"; }
 fail() { echo "FAIL $*" | tee -a "$OUT/summary.txt"; FAIL=1; }

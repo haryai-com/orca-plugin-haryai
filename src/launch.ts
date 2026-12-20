@@ -1,7 +1,7 @@
 // Pure launch logic: given the agent Orca is about to start, the plugin's settings and the
 // person's key, answer the command and env the agent should start with, or null to leave it.
 // No host calls here, so it stays fast inside the 2 s hook budget and is easy to test.
-import { CLAUDE_ENV, CLAUDE_KEY_VAR, CODEX_DEFAULT_MODEL, CODEX_OVERRIDES, CODEX_PROVIDER, KEY_ENV } from './haryai.generated'
+import { CLAUDE_ENV, CLAUDE_KEY_VAR, CODEX_DEFAULT_MODEL, CODEX_OVERRIDES, CODEX_PROVIDER, KEY_ENV } from './generated'
 
 export type LaunchConfig = { claudeCode: boolean; codex: boolean }
 

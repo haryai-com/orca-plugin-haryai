@@ -1,5 +1,5 @@
 import { assert, test } from 'orca/testing'
-import { CLAUDE_ENV, CLAUDE_KEY_VAR, CODEX_DEFAULT_MODEL, CODEX_PROVIDER, KEY_ENV } from './haryai.generated'
+import { CLAUDE_ENV, CLAUDE_KEY_VAR, CODEX_DEFAULT_MODEL, CODEX_PROVIDER, KEY_ENV } from './generated'
 import { DEFAULTS, planLaunch, readConfig } from './launch'
 
 const KEY = 'sk-test-0000000000'

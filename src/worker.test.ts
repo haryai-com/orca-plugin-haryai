@@ -1,5 +1,5 @@
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
-import { BASE_URL, CLAUDE_KEY_VAR } from './haryai.generated'
+import { BASE_URL, CLAUDE_KEY_VAR } from './generated'
 import * as main from './worker'
 
 type Call = { url: string; auth: string | null }

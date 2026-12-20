@@ -3,7 +3,7 @@
 // No analytics: the only network calls go to the HaryAI API.
 import type { OrcaWorkerApi } from 'orca/worker'
 import { ApiError, fetchBalance, formatUsd } from './api'
-import { DASHBOARD_URL } from './haryai.generated'
+import { DASHBOARD_URL } from './generated'
 import { planLaunch, readConfig, type LaunchConfig } from './launch'
 
 const KEY = 'apiKey'

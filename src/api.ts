@@ -1,6 +1,6 @@
 // HaryAI HTTP calls made by the worker (panels have no network). Reading the balance costs
 // nothing. Nothing is sent anywhere but the HaryAI API.
-import { BASE_URL } from './haryai.generated'
+import { BASE_URL } from './generated'
 
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) {

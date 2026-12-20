@@ -3,6 +3,8 @@
 # plugin's own panel request, launches Claude Code and Codex through Orca and checks what each
 # agent process got. Run on a GitHub runner only.
 set -u
+# The key goes in only through the plugin; agents must not see it from the job's env.
+KEY=$HARYAI_FORMAT_CHECK_KEY; unset HARYAI_FORMAT_CHECK_KEY
 PLUGIN=$(pwd)
 OUT=$PLUGIN/out
 mkdir -p "$OUT"
@@ -11,18 +13,19 @@ pass() { echo "PASS $*" | tee -a "$OUT/summary.txt"; }
 fail() { echo "FAIL $*" | tee -a "$OUT/summary.txt"; FAIL=1; }
 o() { orca-ide "$@"; }
 
-o --version | tee "$OUT/version.txt"
+o --version | tee "$OUT/version.txt"; ls /opt/Orca | head -30
 
 echo "== validate, unit tests, panel check"
 o plugin validate . && pass "plugin validate" || fail "plugin validate"
 o plugin test . 2>&1 | tee "$OUT/plugin-test.txt"; [ "${PIPESTATUS[0]}" = 0 ] && pass "plugin test (orca/testing)" || fail "plugin test"
 o plugin check . 2>&1 | tee "$OUT/plugin-check.txt"; [ "${PIPESTATUS[0]}" = 0 ] && pass "plugin check" || fail "plugin check"
 
-echo "== headless Orca"
-o serve --no-pairing > "$OUT/serve.log" 2>&1 &
+echo "== Orca desktop app on a virtual display (orca serve has no plugin service)"
+o open --json > "$OUT/open.json" 2>&1; cat "$OUT/open.json"
+if ! grep -q '"ok": *true' "$OUT/open.json"; then (/opt/Orca/orca-ide --no-sandbox > "$OUT/serve.log" 2>&1 &); fi
 for i in $(seq 1 90); do o status --json > "$OUT/status.json" 2>/dev/null; grep -q '"reachable": *true' "$OUT/status.json" && break; sleep 2; done
-cat "$OUT/status.json"; tail -30 "$OUT/serve.log"
-grep -q '"reachable": *true' "$OUT/status.json" && pass "headless Orca running" || { fail "headless Orca did not start"; cat "$OUT/summary.txt"; exit 1; }
+cat "$OUT/status.json"; tail -30 "$OUT/serve.log" 2>/dev/null
+grep -q '"reachable": *true' "$OUT/status.json" && pass "Orca running" || { fail "Orca did not start"; cat "$OUT/summary.txt"; exit 1; }
 
 echo "== load the plugin"
 o plugin dev load . --json > "$OUT/load1.json" 2>&1; cat "$OUT/load1.json"
@@ -33,7 +36,7 @@ sleep 5
 o plugin logs local.haryai > "$OUT/plugin-logs-1.txt" 2>&1; cat "$OUT/plugin-logs-1.txt"
 
 echo "== save the key through the panel's request"
-o plugin dev request . key.save --data "{\"key\":\"$HARYAI_FORMAT_CHECK_KEY\"}" --json > "$OUT/key-save.json" 2>&1; cat "$OUT/key-save.json"
+o plugin dev request . key.save --data "{\"key\":\"$KEY\"}" --json > "$OUT/key-save.json" 2>&1; cat "$OUT/key-save.json"
 grep -q '"ok": *true' "$OUT/key-save.json" && pass "key saved in plugin secrets" || fail "key save"
 o plugin dev request . state.get --json > "$OUT/state.json" 2>&1; cat "$OUT/state.json"
 

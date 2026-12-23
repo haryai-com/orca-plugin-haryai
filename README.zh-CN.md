@@ -56,6 +56,7 @@ English: [README.md](README.md).
   ANTHROPIC_BASE_URL=https://api.haryai.com
   ANTHROPIC_MODEL=deepseek-flash[1m]
   ANTHROPIC_DEFAULT_OPUS_MODEL=MiniMax-M4[1m]
+  ANTHROPIC_DEFAULT_FABLE_MODEL=deepseek-flash[1m]
   ANTHROPIC_DEFAULT_SONNET_MODEL=deepseek-flash[1m]
   ANTHROPIC_DEFAULT_HAIKU_MODEL=deepseek-flash
   CLAUDE_CODE_SUBAGENT_MODEL=deepseek-flash

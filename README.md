@@ -15,14 +15,14 @@ Each agent can be switched off on its own in Orca's Settings → Plugins → Har
 
 ## Models and prices
 
-What each Claude Code slot and Codex run on unless you pick another model. Prices in US dollars as of 2026-12-20, peak rates for DeepSeek.
+What each Claude Code slot and Codex run on unless you pick another model. Prices in US dollars as of 2026-12-23, peak rates for DeepSeek.
 
 | Slot | Model | Input, per 1M tokens | Output, per 1M tokens | Off the official price |
 |---|---|---|---|---|
-| Main and Sonnet | DeepSeek V4.1 Flash 1214 (`deepseek-v4.1-flash-1214`) | $0.18 (official $0.3) | $0.72 (official $1.2) | 40% |
+| Main and Sonnet | DeepSeek V4.1 Flash (`deepseek-flash`) | $0.135 (official $0.3) | $0.54 (official $1.2) | 55% |
 | Opus | MiniMax M4 (`MiniMax-M4`) | $0.704 (official $0.8) | $2.728 (official $3.1) | 12% |
-| Haiku and subagents | DeepSeek V4.1 Flash 1017 (`deepseek-flash`) | $0.135 (official $0.3) | $0.54 (official $1.2) | 55% |
-| Codex default | DeepSeek V4.1 Flash 1017 (`deepseek-flash`) | $0.135 (official $0.3) | $0.54 (official $1.2) | 55% |
+| Haiku and subagents | DeepSeek V4.1 Flash (`deepseek-flash`) | $0.135 (official $0.3) | $0.54 (official $1.2) | 55% |
+| Codex default | DeepSeek V4.1 Flash (`deepseek-flash`) | $0.135 (official $0.3) | $0.54 (official $1.2) | 55% |
 
 To run a worker on another model, give Orca its id (`--model <id>` on `orca agent launch` or `orca orchestration worker-start`). Every model and its price is on the [pricing page](https://haryai.com/en/pricing?utm_source=orca&utm_medium=plugin&utm_campaign=orca-plugin-haryai) and at `https://api.haryai.com/v1/models`.
 
@@ -54,9 +54,9 @@ To run a worker on another model, give Orca its id (`--model <id>` on `orca agen
   ```
   ANTHROPIC_AUTH_TOKEN=<your HaryAI key>
   ANTHROPIC_BASE_URL=https://api.haryai.com
-  ANTHROPIC_MODEL=deepseek-v4.1-flash-1214[1m]
+  ANTHROPIC_MODEL=deepseek-flash[1m]
   ANTHROPIC_DEFAULT_OPUS_MODEL=MiniMax-M4[1m]
-  ANTHROPIC_DEFAULT_SONNET_MODEL=deepseek-v4.1-flash-1214[1m]
+  ANTHROPIC_DEFAULT_SONNET_MODEL=deepseek-flash[1m]
   ANTHROPIC_DEFAULT_HAIKU_MODEL=deepseek-flash
   CLAUDE_CODE_SUBAGENT_MODEL=deepseek-flash
   CLAUDE_CODE_EFFORT_LEVEL=max

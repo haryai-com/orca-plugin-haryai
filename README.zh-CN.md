@@ -15,14 +15,14 @@ English: [README.md](README.md).
 
 ## 模型和价格
 
-不另选模型时，Claude Code 各个槽位和 Codex 用的模型。价格以美元计，截至 2026-12-20，DeepSeek 按高峰时段价格。
+不另选模型时，Claude Code 各个槽位和 Codex 用的模型。价格以美元计，截至 2026-12-23，DeepSeek 按高峰时段价格。
 
 | 槽位 | 模型 | 输入，每百万 tokens | 输出，每百万 tokens | 比官方价便宜 |
 |---|---|---|---|---|
-| 主模型和 Sonnet | DeepSeek V4.1 Flash 1214 (`deepseek-v4.1-flash-1214`) | $0.18 (官方 $0.3) | $0.72 (官方 $1.2) | 40% |
+| 主模型和 Sonnet | DeepSeek V4.1 Flash (`deepseek-flash`) | $0.135 (官方 $0.3) | $0.54 (官方 $1.2) | 55% |
 | Opus | MiniMax M4 (`MiniMax-M4`) | $0.704 (官方 $0.8) | $2.728 (官方 $3.1) | 12% |
-| Haiku 和子代理 | DeepSeek V4.1 Flash 1017 (`deepseek-flash`) | $0.135 (官方 $0.3) | $0.54 (官方 $1.2) | 55% |
-| Codex 默认 | DeepSeek V4.1 Flash 1017 (`deepseek-flash`) | $0.135 (官方 $0.3) | $0.54 (官方 $1.2) | 55% |
+| Haiku 和子代理 | DeepSeek V4.1 Flash (`deepseek-flash`) | $0.135 (官方 $0.3) | $0.54 (官方 $1.2) | 55% |
+| Codex 默认 | DeepSeek V4.1 Flash (`deepseek-flash`) | $0.135 (官方 $0.3) | $0.54 (官方 $1.2) | 55% |
 
 想让某个子任务用别的模型，在 Orca 里传它的 id（`orca agent launch` 或 `orca orchestration worker-start` 的 `--model <id>`）。所有模型和价格见[价格页](https://haryai.com/zh/pricing?utm_source=orca&utm_medium=plugin&utm_campaign=orca-plugin-haryai)，也可以请求 `https://api.haryai.com/v1/models`。
 
@@ -54,9 +54,9 @@ English: [README.md](README.md).
   ```
   ANTHROPIC_AUTH_TOKEN=<your HaryAI key>
   ANTHROPIC_BASE_URL=https://api.haryai.com
-  ANTHROPIC_MODEL=deepseek-v4.1-flash-1214[1m]
+  ANTHROPIC_MODEL=deepseek-flash[1m]
   ANTHROPIC_DEFAULT_OPUS_MODEL=MiniMax-M4[1m]
-  ANTHROPIC_DEFAULT_SONNET_MODEL=deepseek-v4.1-flash-1214[1m]
+  ANTHROPIC_DEFAULT_SONNET_MODEL=deepseek-flash[1m]
   ANTHROPIC_DEFAULT_HAIKU_MODEL=deepseek-flash
   CLAUDE_CODE_SUBAGENT_MODEL=deepseek-flash
   CLAUDE_CODE_EFFORT_LEVEL=max

@@ -12,9 +12,9 @@ export const KEY_ENV = "HARYAI_API_KEY"
 export const CLAUDE_KEY_VAR = "ANTHROPIC_AUTH_TOKEN"
 export const CLAUDE_ENV: ReadonlyArray<readonly [string, string]> = [
   ["ANTHROPIC_BASE_URL", "https://api.haryai.com"],
-  ["ANTHROPIC_MODEL", "deepseek-v4.1-flash-1214[1m]"],
+  ["ANTHROPIC_MODEL", "deepseek-flash[1m]"],
   ["ANTHROPIC_DEFAULT_OPUS_MODEL", "MiniMax-M4[1m]"],
-  ["ANTHROPIC_DEFAULT_SONNET_MODEL", "deepseek-v4.1-flash-1214[1m]"],
+  ["ANTHROPIC_DEFAULT_SONNET_MODEL", "deepseek-flash[1m]"],
   ["ANTHROPIC_DEFAULT_HAIKU_MODEL", "deepseek-flash"],
   ["CLAUDE_CODE_SUBAGENT_MODEL", "deepseek-flash"],
   ["CLAUDE_CODE_EFFORT_LEVEL", "max"],

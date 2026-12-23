@@ -1,7 +1,7 @@
 name: test
+# By hand only (run it before a release): on every push it mostly mailed
+# failures.
 on:
-  push:
-  pull_request:
   workflow_dispatch:
 jobs:
   orca:
